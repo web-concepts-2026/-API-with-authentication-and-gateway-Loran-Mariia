@@ -32,6 +32,7 @@ export function verifyToken(token ,secret,nowTimeSec = Math.floor(Date.now()/100
     } catch {
         return null;
     }
+
     if (!payload) {
         return null;
     }
