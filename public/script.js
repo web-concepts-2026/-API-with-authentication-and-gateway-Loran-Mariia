@@ -6,6 +6,11 @@ const currentUser = document.getElementById("current-user");
 const logoutBtn = document.getElementById("logout-btn");
 const userPanel = document.getElementById("user-panel");
 
+
+const loginInput = document.getElementById("login-input");
+const passwordInput = document.getElementById("password-input");
+
+
 function getToken(){
     return localStorage.getItem("token")
 }
@@ -70,9 +75,8 @@ if (loginForm) {
         if (authError) {
             authError.textContent = "";
         }
-        const formData = new FormData(loginForm);
-        const login = String(formData.get("login") || "").trim();
-        const password = String(formData.get("password") || "");
+        const login = (loginInput?.value ?? "").trim();
+        const password = passwordInput?.value ?? "";
 
         try {
             const response = await fetch("/auth", {
@@ -233,7 +237,12 @@ function loadProducts(page) {
         return;
     }
 
-    fetch(`/api/products?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`, {
+    const query = new URLSearchParams({
+        page: String(page),
+        limit: String(limit),
+    });
+
+    fetch(`/api/products?${query.toString()}`, {
         headers: {
             Authorization: `Bearer ${token}`,
         },
