@@ -1,3 +1,132 @@
+const authSection = document.getElementById("auth-section");
+const appSection = document.getElementById("app-section");
+const loginForm = document.getElementById("login-form");
+const authError = document.getElementById("auth-error");
+const currentUser = document.getElementById("current-user");
+const logoutBtn = document.getElementById("logout-btn");
+const userPanel = document.getElementById("user-panel");
+
+function getToken(){
+    return localStorage.getItem("token")
+}
+
+function saveToken(token){
+    localStorage.setItem("token", token);
+}
+function deleteToken(){
+    localStorage.removeItem("token");
+}
+
+function readToken(token){
+    if (!token ) {
+        return null;
+    }
+    try {
+        const parts  = token.split(".");
+        if(parts.length !==3 || !parts[1]){
+            return null;
+        }
+        let base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        const padLength = (4 - (base64.length % 4)) % 4;
+        base64 = base64.padEnd(base64.length + padLength, "=");
+
+        return JSON.parse(atob(base64));
+    } catch (e) {
+        return null;
+    }
+}
+
+
+function renderAuthState(token) {
+    const payload = readToken(token);
+    const isLoggedIn = Boolean(token && payload);
+
+    if (authSection) {
+        authSection.hidden = isLoggedIn;
+    }
+    if (appSection) {
+        appSection.hidden = !isLoggedIn;
+    }
+    if (userPanel) {
+        userPanel.hidden = !isLoggedIn;
+    }
+    if (isLoggedIn) {
+        if (currentUser) {
+            currentUser.textContent = payload.login || payload.user || "User";
+        }
+        if (authError) {
+            authError.textContent = "";
+        }
+    } else {
+        if (currentUser) {
+            currentUser.textContent = "";
+        }
+    }
+}
+
+if (loginForm) {
+    loginForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (authError) {
+            authError.textContent = "";
+        }
+        const formData = new FormData(loginForm);
+        const login = String(formData.get("login") || "").trim();
+        const password = String(formData.get("password") || "");
+
+        try {
+            const response = await fetch("/auth", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ login, password }),
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok || !data.token) {
+                if (authError) {
+                    authError.textContent = data.message || "Invalid login or password";
+                }
+                return;
+            }
+
+            saveToken(data.token);
+            loginForm.reset();
+            renderAuthState(data.token);
+            if (typeof loadProducts === "function") {
+                loadProducts(1);
+            }
+        } catch (e) {
+            if (authError) {
+                authError.textContent = "Network error while signing in";
+            }
+        }
+    });
+}
+
+if (logoutBtn) {
+    logoutBtn.addEventListener("click", () => {
+        deleteToken();
+        currentPage = 1;
+        if (productsSection) {
+            productsSection.replaceChildren();
+        }
+        renderAuthState(null);
+    });
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
 function createTemplateProduct(product) {
     const fragment2 = new DocumentFragment()
     const productArticle = document.createElement('article')
@@ -97,64 +226,98 @@ let currentPage =1
 const limit =10
 let maxPage =7
 
-function loadProducts(page){
-  fetch('https://http-api-1.zavhorodnii.org/api/products?page='+ page + '&limit=' + limit).then((response) => {
-    if (!response.ok) {
-      throw new Error("Error with downloading");
+function loadProducts(page) {
+    const token = getToken();
+    if (!token) {
+        renderAuthState(null);
+        return;
     }
-    return response.json()
 
-  }).then(json => {
-    console.log("Answer from site:", json);
+    fetch(`/api/products?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`, {
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    })
+        .then((response) => {
+            if (response.status === 401) {
+                deleteToken();
+                renderAuthState(null);
+                return null;
+            }
+            if (!response.ok) {
+                throw new Error("Error with downloading");
+            }
+            return response.json();
+        })
+        .then((json) => {
+            if (!json) return;
 
-    const products = json.data || json.products || json;
-    if (!Array.isArray(products)) {
-        throw new Error("Site do not deliver");
-    }
-    const totalPage = json.pagination?.totalPages;
-    if (typeof totalPage === 'number'&& totalPage > 0 ) {
-        maxPage = totalPage;
-    }else {
-        maxPage = maxPage || 1;
-    }
-    productsSection.replaceChildren()
-    
-    products.forEach(function(prod) {
-      const Fragment = createTemplateProduct(prod);
-      productsSection.appendChild(Fragment);
-    });
+            console.log("Answer from site:", json);
 
-    pageInfo.innerText = 'Page '+ page+ ' of ' + maxPage
-    if (page <=1 ){
-      prevBtn.setAttribute('disabled', 'true')
-    }else {
-      prevBtn.removeAttribute('disabled')
-    }
-    if(page >= maxPage){
-      nextBtn.setAttribute('disabled', 'true');
-    } else {
-      nextBtn.removeAttribute('disabled');
-    }
-  }).catch(e => {
-      console.error(e.message || e)
-      productsSection.innerText = 'Products from site do not download (('
-  })
+            const products = json.data || json.products || json;
+            if (!Array.isArray(products)) {
+                throw new Error("Site do not deliver");
+            }
+            const totalPage = json.pagination?.totalPages;
+            if (typeof totalPage === "number" && totalPage > 0) {
+                maxPage = totalPage;
+            } else {
+                maxPage = maxPage || 1;
+            }
+            if (productsSection) {
+                productsSection.replaceChildren();
+                products.forEach(function (prod) {
+                    const Fragment = createTemplateProduct(prod);
+                    productsSection.appendChild(Fragment);
+                });
+            }
+
+            if (pageInfo) {
+                pageInfo.innerText = "Page " + page + " of " + maxPage;
+            }
+            if (prevBtn) {
+                if (page <= 1) {
+                    prevBtn.setAttribute("disabled", "true");
+                } else {
+                    prevBtn.removeAttribute("disabled");
+                }
+            }
+            if (nextBtn) {
+                if (page >= maxPage) {
+                    nextBtn.setAttribute("disabled", "true");
+                } else {
+                    nextBtn.removeAttribute("disabled");
+                }
+            }
+        })
+        .catch((e) => {
+            console.error(e.message || e);
+            if (productsSection) {
+                productsSection.innerText = "Products from site do not download ((";
+            }
+        });
 }
 
+if (prevBtn) {
+    prevBtn.addEventListener("click", () => {
+        if (currentPage > 1) {
+            currentPage--;
+            loadProducts(currentPage);
+        }
+    });
+}
 
-prevBtn.addEventListener('click', () => {
-    if (currentPage >1){
-      currentPage--;
-      loadProducts(currentPage)
-    }
-});
+if (nextBtn) {
+    nextBtn.addEventListener("click", () => {
+        if (currentPage < maxPage) {
+            currentPage++;
+            loadProducts(currentPage);
+        }
+    });
+}
 
-
-nextBtn.addEventListener('click', () => {
-  if (currentPage < maxPage){
-      currentPage++;
-      loadProducts(currentPage)
-  }
-});
-
-loadProducts(currentPage);
+const initialToken = getToken();
+renderAuthState(initialToken);
+if (initialToken) {
+    loadProducts(currentPage);
+}

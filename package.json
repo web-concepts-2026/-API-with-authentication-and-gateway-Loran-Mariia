@@ -1,0 +1,30 @@
+{
+  "name": "api_with_authentication_and_gateway",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server.js",
+  "scripts": {
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "start": "node server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/web-concepts-2026/-API-with-authentication-and-gateway-Loran-Mariia.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fastify/static": "^8.0.0",
+    "fastify": "^5.12.8",
+    "jsonwebtoken": "^9.0.3"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2"
+  },
+  "bugs": {
+    "url": "https://github.com/web-concepts-2026/-API-with-authentication-and-gateway-Loran-Mariia/issues"
+  },
+  "homepage": "https://github.com/web-concepts-2026/-API-with-authentication-and-gateway-Loran-Mariia#readme"
+}

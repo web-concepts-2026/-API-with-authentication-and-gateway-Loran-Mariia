@@ -16,16 +16,35 @@
         <a href="#">Brands</a>
         <a href="#">About</a>
       </nav>
+
+      <div id="user-panel" hidden>
+        <span id="current-user"></span>
+        <button type="button" class="btn btn-hide" id="logout-btn">Log out</button>
+      </div>
+
       <button type="button" class="cart-btn" id="cart-btn">
         Cart <span class="badge" id="cart-count">0</span>
       </button>
     </div>
   </header>
 
-  <main class="container">
+  <div class="auth" id="auth-section">
+    <section id="auth">
+      <h2>Sign in to your account</h2>
+      <form id = "login-form">
+        <label for="login-input">Login</label>
+        <input id="login-input" type="text" placeholder="Login" name="login" required>
+        <label for="password-input">Password</label>
+        <input id="password-input" type="password" placeholder="Password" name="password" required>
+        <button type="submit" class="btn btn-primary">Log in</button>
+      </form>
+      <p id="auth-error" class="status" role="alert"></p>
+    </section>
+  </div>
 
+
+  <main class="container" id="app-section" hidden>
     <p id="status" class="status"></p>
-
     <!-- Example markup for one product. Replace these static cards with ones rendered from the API. -->
     <section id="products" class="products">
       <article class="product featured">
